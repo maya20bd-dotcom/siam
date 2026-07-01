@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>সিয়াম ইলেকট্রনিক্স PRO - লোকাল ক্যাশ মেমো এডিশন</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- html2pdf.js for generating flawless PDFs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* --- থিম ভেরিয়েবলস (ডার্ক থিম ডিফল্ট) --- */
+        :root {
+            --bg-dark: #0f1115;
+            --card-bg: #181b22;
+            --input-bg: #222630;
+            --accent-orange: #ff7a00;
+            --accent-orange-dim: rgba(255, 122, 0, 0.15);
+            --text-light: #ffffff;
+            --text-muted: #94a3b8;
+            --border-color: #2e3545;
+            --success-green: #10b981;
+            --danger-red: #ff453a;
+            --nav-bg: #0b0c10;
+            --shadow-color: rgba(0,0,0,0.4);
+        }
+
+        [data-theme="light"] {
+            --bg-dark: #f8fafc;
+            --card-bg: #ffffff;
+            --input-bg: #f1f5f9;
+            --text-light: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+            --nav-bg: #ffffff;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Hind Siliguri', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            padding-bottom: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- স্প্ল্যাশ স্ক্রিন --- */
+        #splashScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #0b0c10;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+        }
+        
+        .splash-logo {
+            font-size: 70px;
+            margin-bottom: 20px;
+            animation: pulse 1.5s infinite ease-in-out;
+            filter: drop-shadow(0 0 15px var(--accent-orange));
+        }
+
+        .splash-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .splash-subtitle {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .splash-loader-bar {
+            width: 180px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .splash-progress {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff7a00, #ffb800);
+            border-radius: 10px;
+            animation: fillProgress 1.5s forwards cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+
+        @keyframes fillProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        /* --- টোস্ট নোটিফিকেশন --- */
+        #toastContainer {
+            position: fixed;
+            top: 20px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+            width: 90%; max-width: 400px;
+            pointer-events: none;
+        }
+
+        .toast-notification {
+            background: var(--card-bg);
+            border-left: 5px solid var(--accent-orange);
+            color: var(--text-light);
+            padding: 12px 18px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideDownIn 0.3s ease-out forwards;
+            pointer-events: auto;
+        }
+
+        @keyframes slideDownIn {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .toast-close {
+            background: none; border: none;
+            color: var(--text-muted); font-size: 16px;
+            cursor: pointer; margin-left: 10px;
+        }
+
+        /* --- অ্যাপ কন্টেইনার --- */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            padding: 16px;
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- প্রিমিয়াম ব্যানার --- */
+        .app-banner {
+            width: 100%;
+            aspect-ratio: 3 / 1;
+            background: linear-gradient(135deg, #181b22 0%, #0b0c10 100%);
+            background-size: cover;
+            background-position: center;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px var(--shadow-color);
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .app-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to right, rgba(0, 0, 0, 0.85) 45%, rgba(0, 0, 0, 0.3) 100%);
+            z-index: 1;
+            display: none;
+        }
+        .app-banner.has-bg::before {
+            display: block;
+        }
+
+        .banner-content {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .logo-container {
+            position: relative;
+            width: 55px;
+            height: 55px;
+            aspect-ratio: 1 / 1;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed var(--accent-orange);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .logo-container img { width: 100%; height: 100%; object-fit: cover; }
+        .logo-placeholder { font-size: 24px; color: var(--accent-orange); }
+        #logoUpload, #bannerUpload { display: none; }
+
+        .shop-title-wrapper h1 {
+            font-size: 19px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+        }
+
+        .pro-badge {
+            background: var(--accent-orange);
+            color: #000;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .shop-subtitle {
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        .banner-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255,255,255,0.15);
+            padding-top: 8px;
+            font-size: 12px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .status-badge { display: flex; align-items: center; gap: 6px; color: #ffffff; font-weight: 600; }
+        .status-dot { width: 8px; height: 8px; background: var(--success-green); border-radius: 50%; box-shadow: 0 0 8px var(--success-green); }
+
+        .banner-actions { display: flex; gap: 6px; }
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .action-btn:hover { background: var(--accent-orange); color: #000; }
+
+        /* --- সেকশন কার্ডস --- */
+        .section-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+        .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .quick-item {
+            background: var(--input-bg);
+            padding: 12px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+        .quick-item:active { transform: scale(0.97); border-color: var(--accent-orange); }
+        .item-name { font-size: 14px; font-weight: 500; }
+        .item-price-tag { background: var(--accent-orange-dim); color: var(--accent-orange); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+
+        /* --- ফর্ম স্টাইল --- */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .full-row { grid-column: span 2; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+
+        select, input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 10px;
+            color: var(--text-light);
+            font-size: 14px;
+            outline: none;
+        }
+        select:focus, input:focus { border-color: var(--accent-orange); }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--accent-orange);
+            color: #000000;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* --- পপআপ মডাল --- */
+        .popup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .popup-overlay.show { opacity: 1; pointer-events: auto; }
+        .popup-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            width: 90%; max-width: 400px;
+            border-radius: 20px; padding: 24px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: scale(0.8); transition: transform 0.3s ease;
+        }
+        .popup-overlay.show .popup-card { transform: scale(1); }
+        .popup-icon { font-size: 50px; color: var(--success-green); margin-bottom: 10px; }
+        
+        .memo-copy-box {
+            background: var(--input-bg);
+            padding: 12px; border-radius: 10px;
+            margin: 15px 0; display: flex;
+            justify-content: space-between; align-items: center;
+            border: 1px solid var(--border-color);
+        }
+        .btn-copy {
+            background: var(--accent-orange); color: #000;
+            border: none; padding: 6px 12px; border-radius: 6px;
+            font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+
+        .popup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .popup-btn {
+            padding: 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 13px;
+        }
+        .btn-msg { background: #007aff; color: white; }
+        .btn-wa { background: #25d366; color: white; }
+        .btn-close { background: #3a3a3c; color: white; grid-column: span 2; margin-top: 5px; }
+
+        /* --- নেভিগেশন বার --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; background: var(--nav-bg);
+            border-top: 1px solid var(--border-color); display: flex;
+            justify-content: space-around; padding: 10px 0; z-index: 100;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+        .nav-item.active { color: var(--accent-orange); }
+        .nav-icon { font-size: 20px; margin-bottom: 2px; }
+
+        .app-view { display: none; }
+        .app-view.active { display: block; }
+
+        /* স্টক লিষ্টিং */
+        .stock-item { background: var(--input-bg); padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-danger { background: #ff453a; color: white; border:none; padding: 4px 8px; border-radius:6px; font-size:12px; cursor: pointer;}
+
+        /* মেমো ইতিহাস তালিকা */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .history-item:hover {
+            border-color: var(--accent-orange);
+        }
+
+        /* ক্যাশ মেমো ভিউ */
+        .invoice-box { 
+            background: #ffffff !important; 
+            color: #000000 !important; 
+            padding: 24px; 
+            border-radius: 14px; 
+            margin-top: 15px; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15); 
+            text-align: left;
+        }
+        .invoice-box * { color: #000000 !important; }
+        .invoice-logo-preview { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+        
+        .invoice-actions {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .btn-action-invoice {
+            padding: 12px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px;
+        }
+        .btn-pdf { background: #e11d48; color: white !important; }
+        .btn-pdf * { color: white !important; }
+        .btn-print { background: #1e293b; color: white !important; }
+        .btn-print * { color: white !important; }
+
+        /* ডেসট্রাকটিভ রিসেট মডাল */
+        .btn-reset {
+            background: #ff453a;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ⚡ অ্যানিমেটেড স্প্ল্যাশ স্ক্রিন -->
+    <div id="splashScreen">
+        <div class="splash-logo">🔌</div>
+        <div class="splash-title">সিয়াম ইলেকট্রনিক্স <span class="pro-badge">PRO</span></div>
+        <div class="splash-subtitle">লোকাল ও নিরাপদ ক্যাশ মেমো এডিশন</div>
+        <div class="splash-loader-bar">
+            <div class="splash-progress"></div>
+        </div>
+    </div>
+
+    <!-- 🌟 টোস্ট নোটিফিকেশন সিস্টেম -->
+    <div id="toastContainer"></div>
+
+    <div class="app-container" id="appMain">
+        
+        <!-- ⚡ ডাইনামিক ক্যাশ ব্যানার -->
+        <div class="app-banner" id="mainBanner">
+            <div class="banner-content">
+                <div class="logo-container" onclick="triggerLogoUpload()">
+                    <img id="shopLogo" src="" style="display: none;">
+                    <div id="logoPlaceholder" class="logo-placeholder">🔌</div>
+                </div>
+                <input type="file" id="logoUpload" accept="image/*" onchange="loadLogo(event)">
+
+                <div class="shop-title-wrapper">
+                    <h1 id="bannerShopName">সিয়াম ইলেকট্রনিক্স <span class="pro-badge">PRO</span></h1>
+                    <div class="shop-subtitle" id="bannerProprietor">প্রোপ্রাইটর: মোঃ আনারুল ইসলাম রানা</div>
+                </div>
+            </div>
+            
+            <div class="banner-meta">
+                <div class="status-badge">
+                    <span class="status-dot"></span> 
+                    <span>সংরক্ষিত লোকাল মোড</span>
+                </div>
+                <div class="banner-actions">
+                    <button class="action-btn" onclick="triggerBannerUpload()">🖼️ ব্যাকগ্রাউন্ড</button>
+                    <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 মোড</button>
+                </div>
+                <input type="file" id="bannerUpload" accept="image/*" onchange="loadBanner(event)">
+            </div>
+        </div>
+
+        <!-- ================= কাউন্টার ভিউ (COUNTER) ================= -->
+        <main id="counterView" class="app-view active">
+            <section class="section-card">
+                <div class="section-title">⚡ কুইক সিলেক্ট মেনু</div>
+                <div class="quick-grid" id="quickGridArea"></div>
+            </section>
+
+            <section class="section-card">
+                <div class="section-title">📥 নতুন অর্ডার এন্ট্রি করুন</div>
+                <div class="form-group">
+                    <label>গ্রাহকের বিবরণ</label>
+                    <input type="text" id="customerInfo" placeholder="উদা: রহমান - 017XXXXXXXX">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-row">
+                        <label>আইটেম নির্বাচন</label>
+                        <select id="itemSelect" onchange="onItemDropdownChange()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>ইউনিট</label>
+                        <select id="unitSelect">
+                            <option>Qty (টি)</option>
+                            <option>গজ</option>
+                            <option>কোয়েল</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>পরিমাণ</label>
+                        <input type="number" id="orderQty" value="1" oninput="calculateLiveTotal()">
+                    </div>
+                    <div class="form-group">
+                        <label>বিক্রয় দর</label>
+                        <input type="number" id="orderRate" placeholder="৳" oninput="calculateLiveTotal()">
+                    </div>
+                    <div class="form-group">
+                        <label>মোট মূল্য</label>
+                        <input type="text" id="orderTotal" value="0.00 ৳" readonly style="color: var(--accent-orange); font-weight: 700;">
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="completeSale()">✔ বিক্রয় সম্পন্ন করুন</button>
+            </section>
+        </main>
+
+        <!-- ================= স্টক ভিউ (STOCK) ================= -->
+        <div id="menuView" class="app-view">
+            <section class="section-card">
+                <div class="section-title">📦 নতুন প্রোডাক্ট যোগ করুন</div>
+                <div class="form-group">
+                    <label>পণ্যের নাম</label>
+                    <input type="text" id="newProdName" placeholder="উদা: সিলিং ফ্যান">
+                </div>
+                <div class="form-group">
+                    <label>মূল্য (টাকা)</label>
+                    <input type="number" id="newProdPrice" placeholder="0">
+                </div>
+                <button class="btn-primary" style="background:#34c759; color:#fff;" onclick="addNewProduct()">+ স্টকে সেভ করুন</button>
+            </section>
+
+            <section class="section-card">
+                <div class="section-title">📋 বর্তমান আইটেম তালিকা</div>
+                <div id="stockListArea"></div>
+            </section>
+        </div>
+
+        <!-- ================= হিসাব খাতা ভিউ (REPORTS/HISTORY) ================= -->
+        <div id="reportView" class="app-view">
+            <section class="section-card">
+                <div class="section-title">📅 পূর্বের ক্যাশ মেমো সমূহ (সংরক্ষিত)</div>
+                <div class="history-list" id="memoHistoryList">
+                    <!-- লোকাল মেমো ইতিহাস এখানে লোড হবে -->
+                </div>
+            </section>
+
+            <section class="section-card">
+                <div class="section-title">📄 ডিজিটাল ক্যাশ মেমো প্রিভিউ</div>
+                <div id="invoiceOutput" style="text-align: center; color: var(--text-muted)">
+                    যেকোনো মেমোতে ক্লিক করুন অথবা নতুন অর্ডার এন্ট্রি করুন।
+                </div>
+            </section>
+        </div>
+
+        <!-- ================= সেটিংস ভিউ (SETTINGS) ================= -->
+        <div id="settingsView" class="app-view">
+            <section class="section-card">
+                <div class="section-title">⚙️ দোকানের তথ্য সেটিংস</div>
+                <div class="form-group">
+                    <label>দোকানের নাম</label>
+                    <input type="text" id="settingsShopName" placeholder="সিয়াম ইলেকট্রনিক্স">
+                </div>
+                <div class="form-group">
+                    <label>প্রোপ্রাইটর নাম</label>
+                    <input type="text" id="settingsProprietor" placeholder="মোঃ আনারুল ইসলাম রানা">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>মোবাইল নং</label>
+                        <input type="text" id="settingsMobile" placeholder="০১৭XXXXXXXX">
+                    </div>
+                    <div class="form-group">
+                        <label>ঠিকানা</label>
+                        <input type="text" id="settingsAddress" placeholder="কালিয়া, নড়াইল">
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="updateShopSettings()">💾 সেটিংস সংরক্ষণ করুন</button>
+                
+                <!-- রিসেট অপশন -->
+                <button class="btn-reset" onclick="confirmResetAllData()">⚠️ সমস্ত মেমরি রিসেট করুন</button>
+            </section>
+        </div>
+    </div>
+
+    <!-- 🌟 সাকসেস পপআপ মডাল -->
+    <div class="popup-overlay" id="successPopup">
+        <div class="popup-card">
+            <div class="popup-icon">🎉</div>
+            <h2 style="font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 5px;">বিক্রয় সম্পন্ন হয়েছে!</h2>
+            <p style="font-size: 14px; color: var(--text-muted);">ডিজিটাল ক্যাশ মেমো ব্রাউজার মেমরিতে সংরক্ষিত।</p>
+            
+            <div class="memo-copy-box">
+                <span id="popupMemoText" style="font-weight: 700; color: var(--accent-orange);">মেমো: #0000</span>
+                <button class="btn-copy" onclick="copyMemoNumber()">📋 কপি করুন</button>
+            </div>
+
+            <div class="popup-actions">
+                <button class="popup-btn btn-msg" id="popupMsgBtn">💬 মেসেজ পাঠান</button>
+                <button class="popup-btn btn-wa" id="popupWaBtn">🟢 হোয়াটসঅ্যাপ</button>
+                <button class="popup-btn btn-close" onclick="closePopup()">বন্ধ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- বটম নেভিগেশন বার -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('counterView', this)">
+            <span class="nav-icon">🏪</span><span>কাউন্টার</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('menuView', this)">
+            <span class="nav-icon">📦</span><span>স্টক</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('reportView', this)">
+            <span class="nav-icon">📋</span><span>হিসাব খাতা</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('settingsView', this)">
+            <span class="nav-icon">⚙️</span><span>সেটিংস</span>
+        </div>
+    </nav>
+
+    <!-- Interactive Scripts -->
+    <script>
+        // ডিফল্ট পণ্য ও সেটিংসের ডেটা (যদি লোকাল স্টোরেজে কিছু না থাকে)
+        const defaultProducts = [
+            { id: "p1", name: "LED বাল্ব", price: 150 },
+            { id: "p2", name: "গ্যাং সুইচ", price: 280 },
+            { id: "p3", name: "১.৫ ক্যাবল", price: 70 },
+            { id: "p4", name: "মেটাল সকেট", price: 90 },
+            { id: "p5", name: "টেপ", price: 120 }
+        ];
+
+        const defaultShopSettings = {
+            name: "সিয়াম ইলেকট্রনিক্স",
+            proprietor: "মোঃ আনারুল ইসলাম রানা",
+            logo: "",
+            banner: "",
+            mobile: "০১৭XXXXXXXX",
+            address: "কালিয়া, নড়াইল"
+        };
+
+        // বর্তমান মেমরি স্টেট পরিবর্তনশীল
+        let products = [];
+        let memos = [];
+        let shopSettings = {};
+        let currentMemoNumber = "";
+
+        // ব্রাউজার লোকাল স্টোরেজ থেকে ডেটা লোড করার মেকানিজম
+        function loadFromLocalStorage() {
+            // ১. প্রোডাক্ট লোড
+            const savedProducts = localStorage.getItem('siam_products');
+            if (savedProducts) {
+                try {
+                    products = JSON.parse(savedProducts);
+                } catch(e) {
+                    products = [...defaultProducts];
+                }
+            } else {
+                products = [...defaultProducts];
+                localStorage.setItem('siam_products', JSON.stringify(products));
+            }
+
+            // ২. মেমো হিস্ট্রি লোড
+            const savedMemos = localStorage.getItem('siam_memos');
+            if (savedMemos) {
+                try {
+                    memos = JSON.parse(savedMemos);
+                } catch(e) {
+                    memos = [];
+                }
+            } else {
+                memos = [];
+                localStorage.setItem('siam_memos', JSON.stringify(memos));
+            }
+
+            // ৩. শপ সেটিংস লোড
+            const savedSettings = localStorage.getItem('siam_settings');
+            if (savedSettings) {
+                try {
+                    shopSettings = JSON.parse(savedSettings);
+                } catch(e) {
+                    shopSettings = {...defaultShopSettings};
+                }
+            } else {
+                shopSettings = {...defaultShopSettings};
+                localStorage.setItem('siam_settings', JSON.stringify(shopSettings));
+            }
+
+            // ৪. থিম স্টেটমেন্ট লোড
+            const savedTheme = localStorage.getItem('siam_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            const btn = document.getElementById('themeBtn');
+            if (savedTheme === 'light') {
+                btn.innerHTML = '☀️ মোড';
+            } else {
+                btn.innerHTML = '🌙 মোড';
+            }
+        }
+
+        // ব্রাউজার লোকাল স্টোরেজে ডেটা সেভ করার মেকানিজম
+        function saveToLocalStorage() {
+            localStorage.setItem('siam_products', JSON.stringify(products));
+            localStorage.setItem('siam_memos', JSON.stringify(memos));
+            localStorage.setItem('siam_settings', JSON.stringify(shopSettings));
+        }
+
+        // স্প্ল্যাশ স্ক্রিন রিমুভাল
+        window.addEventListener('load', () => {
+            // সবার আগে লোকাল স্টোরেজের ডেটা লোড করি
+            loadFromLocalStorage();
+
+            setTimeout(() => {
+                const splash = document.getElementById('splashScreen');
+                const app = document.getElementById('appMain');
+                
+                splash.style.opacity = '0';
+                splash.style.transform = 'scale(1.1)';
+                app.style.display = 'block';
+                
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                    initApp();
+                    showToast('স্বাগতম! সংরক্ষিত লোকাল ক্যাশ মেমো সেশন প্রস্তুত।');
+                }, 400);
+            }, 1600);
+        });
+
+        // টোস্ট নোটিফিকেশন প্রদর্শন (alert মুক্ত সমাধান)
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = `
+                <span>⚡ ${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideDownIn 0.3s ease-out reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // থিম পরিবর্তন (লাইট/ডার্ক) এবং স্টোরেজে সংরক্ষণ
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const btn = document.getElementById('themeBtn');
+            let nextTheme = 'dark';
+            if (currentTheme === 'light') {
+                nextTheme = 'dark';
+                btn.innerHTML = '🌙 মোড';
+                showToast('ডার্ক মোড সক্রিয় করা হয়েছে');
+            } else {
+                nextTheme = 'light';
+                btn.innerHTML = '☀️ মোড';
+                showToast('লাইট মোড সক্রিয় করা হয়েছে');
+            }
+            document.documentElement.setAttribute('data-theme', nextTheme);
+            localStorage.setItem('siam_theme', nextTheme);
+        }
+
+        function initApp() {
+            renderQuickGrid();
+            renderDropdown();
+            renderStockList();
+            renderMemoHistory();
+            applyShopSettingsToUI();
+        }
+
+        // লোগো ফাইল আপলোড এবং লোকাল স্টোরেজে সংরক্ষণ
+        function triggerLogoUpload() { document.getElementById('logoUpload').click(); }
+        function loadLogo(event) {
+            const file = event.target.files[0];
+            if (file) {
+                // ২MB এর বেশি সাইজ হলে আপলোড ব্লক করতে পারেন স্পেস বাঁচাতে
+                if (file.size > 2 * 1024 * 1024) {
+                    showToast('ফাইল সাইজ বেশি বড়! অনুগ্রহ করে ছোট ইমেজ ব্যবহার করুন।');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    shopSettings.logo = e.target.result;
+                    saveToLocalStorage();
+                    applyShopSettingsToUI();
+                    showToast('লোগো লোকাল মেমরিতে সেভ হয়েছে!');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // ব্যানার ইমেজ আপলোড এবং লোকাল স্টোরেজে সংরক্ষণ
+        function triggerBannerUpload() { document.getElementById('bannerUpload').click(); }
+        function loadBanner(event) {
+            const file = event.target.files[0];
+            if (file) {
+                if (file.size > 2 * 1024 * 1024) {
+                    showToast('ফাইল সাইজ বেশি বড়! অনুগ্রহ করে ছোট ইমেজ ব্যবহার করুন।');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    shopSettings.banner = e.target.result;
+                    saveToLocalStorage();
+                    applyShopSettingsToUI();
+                    showToast('ব্যাকগ্রাউন্ড ব্যানার পরিবর্তন ও সেভ করা হয়েছে!');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // শপ সেটিংস UI তে রেন্ডার করা
+        function applyShopSettingsToUI() {
+            document.getElementById('bannerShopName').innerHTML = `${shopSettings.name} <span class="pro-badge">PRO</span>`;
+            document.getElementById('bannerProprietor').innerText = `প্রোপ্রাইটর: ${shopSettings.proprietor}`;
+            document.getElementById('settingsShopName').value = shopSettings.name;
+            document.getElementById('settingsProprietor').value = shopSettings.proprietor;
+            document.getElementById('settingsMobile').value = shopSettings.mobile;
+            document.getElementById('settingsAddress').value = shopSettings.address;
+
+            // লোগো ভিউ
+            if (shopSettings.logo) {
+                document.getElementById('shopLogo').src = shopSettings.logo;
+                document.getElementById('shopLogo').style.display = 'block';
+                document.getElementById('logoPlaceholder').style.display = 'none';
+            } else {
+                document.getElementById('shopLogo').style.display = 'none';
+                document.getElementById('logoPlaceholder').style.display = 'block';
+            }
+
+            // ব্যানার ভিউ
+            const banner = document.getElementById('mainBanner');
+            if (shopSettings.banner) {
+                banner.style.backgroundImage = `url('${shopSettings.banner}')`;
+                banner.classList.add('has-bg');
+            } else {
+                banner.style.backgroundImage = 'none';
+                banner.classList.remove('has-bg');
+            }
+        }
+
+        // সেটিংস ম্যানুয়াল পরিবর্তন সেভ করা
+        function updateShopSettings() {
+            shopSettings.name = document.getElementById('settingsShopName').value || 'সিয়াম ইলেকট্রনিক্স';
+            shopSettings.proprietor = document.getElementById('settingsProprietor').value || 'মোঃ আনারুল ইসলাম রানা';
+            shopSettings.mobile = document.getElementById('settingsMobile').value || '০১৭XXXXXXXX';
+            shopSettings.address = document.getElementById('settingsAddress').value || 'কালিয়া, নড়াইল';
+
+            saveToLocalStorage();
+            applyShopSettingsToUI();
+            showToast('দোকানের সেটিংস মেমরিতে সফলভাবে সংরক্ষিত!');
+        }
+
+        // সমস্ত ডেটা রিসেট করার ফাংশন (নিরাপদ মোড)
+        function confirmResetAllData() {
+            const isConfirmed = window.confirm("আপনি কি নিশ্চিতভাবে সমস্ত সংরক্ষিত মেমো হিস্ট্রি, কাস্টম প্রোডাক্ট এবং সেটিংস ডিফল্ট অবস্থায় ফিরিয়ে নিতে চান? এই কাজ আর আনডু করা যাবে না!");
+            if (isConfirmed) {
+                localStorage.clear();
+                showToast("সমস্ত ডেটা মেমরি থেকে সফলভাবে মুছে ফেলা হয়েছে! রিলোড হচ্ছে...");
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            }
+        }
+
+        // কুইক গ্রিড মেনু রেন্ডারিং
+        function renderQuickGrid() {
+            const grid = document.getElementById('quickGridArea');
+            grid.innerHTML = '';
+            products.forEach((p, idx) => {
+                grid.innerHTML += `
+                    <div class="quick-item" onclick="selectQuickItem(${idx})">
+                        <span class="item-name">${p.name}</span>
+                        <span class="item-price-tag">${p.price}৳</span>
+                    </div>
+                `;
+            });
+        }
+
+        // ড্রপডাউন সিলেক্টর রেন্ডারিং
+        function renderDropdown() {
+            const select = document.getElementById('itemSelect');
+            select.innerHTML = '<option value="">আইটেম পছন্দ করুন</option>';
+            products.forEach((p, idx) => { 
+                select.innerHTML += `<option value="${idx}">${p.name} - ${p.price}৳</option>`; 
+            });
+        }
+
+        // স্টক ম্যানেজমেন্ট তালিকা রেন্ডারিং
+        function renderStockList() {
+            const container = document.getElementById('stockListArea');
+            container.innerHTML = '';
+            products.forEach((p, idx) => {
+                container.innerHTML += `
+                    <div class="stock-item">
+                        <div><strong>${p.name}</strong> - ${p.price} ৳</div>
+                        <button class="btn-danger" onclick="deleteProduct(${idx})">ডিলিট</button>
+                    </div>
+                `;
+            });
+        }
+
+        function selectQuickItem(index) {
+            document.getElementById('itemSelect').value = index;
+            onItemDropdownChange();
+        }
+
+        function onItemDropdownChange() {
+            const idx = document.getElementById('itemSelect').value;
+            if(idx !== "") {
+                document.getElementById('orderRate').value = products[idx].price;
+                calculateLiveTotal();
+            }
+        }
+
+        function calculateLiveTotal() {
+            const qty = parseFloat(document.getElementById('orderQty').value) || 0;
+            const rate = parseFloat(document.getElementById('orderRate').value) || 0;
+            document.getElementById('orderTotal').value = (qty * rate).toFixed(2) + " ৳";
+        }
+
+        // ট্যাব সুইচিং
+        function switchTab(viewId, element) {
+            document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            if(element) element.classList.add('active');
+        }
+
+        // নতুন প্রোডাক্ট যোগ করা
+        function addNewProduct() {
+            const name = document.getElementById('newProdName').value;
+            const price = parseFloat(document.getElementById('newProdPrice').value);
+            if(!name || isNaN(price)) {
+                showToast('অনুগ্রহ করে সঠিক নাম ও মূল্য প্রবেশ করান!');
+                return;
+            }
+            products.push({ id: "p_" + Date.now(), name, price });
+            document.getElementById('newProdName').value = '';
+            document.getElementById('newProdPrice').value = '';
+            
+            saveToLocalStorage();
+            initApp();
+            showToast('নতুন পণ্য সফলভাবে স্টকে এবং লোকাল মেমরিতে সংরক্ষিত!');
+        }
+
+        // পণ্য ডিলিট করা
+        function deleteProduct(index) {
+            products.splice(index, 1);
+            
+            saveToLocalStorage();
+            initApp();
+            showToast('পণ্য স্টক থেকে মুছে ফেলা হয়েছে!');
+        }
+
+        // ক্লিপবোর্ড কপি করার নিরাপদ স্ক্রিপ্ট
+        function copyMemoNumber() {
+            const field = document.createElement('textarea');
+            field.value = currentMemoNumber;
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand('copy');
+            document.body.removeChild(field);
+            showToast("মেমো নম্বর " + currentMemoNumber + " কপি করা হয়েছে!");
+        }
+
+        function closePopup() {
+            document.getElementById('successPopup').classList.remove('show');
+            switchTab('reportView', document.querySelectorAll('.nav-item')[2]);
+        }
+
+        // বিক্রয় সম্পন্নকরণ (মেমরিতে পার্মানেন্ট সেভ)
+        function completeSale() {
+            const customer = document.getElementById('customerInfo').value || 'সাধারণ গ্রাহক';
+            const itemIdx = document.getElementById('itemSelect').value;
+            if(itemIdx === "") {
+                showToast("অনুগ্রহ করে বিক্রয়ের জন্য আইটেম সিলেক্ট করুন!");
+                return;
+            }
+            
+            const selectedProduct = products[itemIdx];
+            const qty = parseFloat(document.getElementById('orderQty').value) || 1;
+            const rate = parseFloat(document.getElementById('orderRate').value) || selectedProduct.price;
+            const total = (qty * rate).toFixed(2) + " ৳";
+            
+            currentMemoNumber = "MEMO-" + Math.floor(1000 + Math.random() * 9000);
+            
+            const newMemo = {
+                memoNumber: currentMemoNumber,
+                customer: customer,
+                itemName: selectedProduct.name,
+                qty: qty,
+                rate: rate,
+                total: total,
+                timestamp: Date.now()
+            };
+
+            // লোকাল অ্যারেতে মেমো পুশ করা ও সংরক্ষণ করা
+            memos.unshift(newMemo);
+            saveToLocalStorage();
+            
+            renderMemoHistory();
+
+            document.getElementById('popupMemoText').innerText = `মেমো নম্বর: ${currentMemoNumber}`;
+            
+            // মেসেজ ও সোশ্যাল লিংক জেনারেশন
+            const msgContent = `প্রিয় কাস্টমার, ${shopSettings.name} থেকে আপনার ক্যাশ মেমো তৈরি হয়েছে। মেমো নং: ${currentMemoNumber}, সর্বমোট বিল: ${total}। ধন্যবাদ!`;
+            document.getElementById('popupMsgBtn').onclick = function() {
+                window.open(`sms:?body=${encodeURIComponent(msgContent)}`, '_blank');
+            };
+            document.getElementById('popupWaBtn').onclick = function() {
+                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msgContent)}`, '_blank');
+            };
+
+            // সরাসরি হিসাব খাতার প্রিভিউতে মেমো লোড করে দেওয়া
+            viewMemoDetails(newMemo);
+
+            // পপআপ মডাল প্রদর্শন
+            document.getElementById('successPopup').classList.add('show');
+            
+            // ফর্ম রিসেট করা
+            document.getElementById('customerInfo').value = '';
+            document.getElementById('itemSelect').value = '';
+            document.getElementById('orderQty').value = '1';
+            document.getElementById('orderRate').value = '';
+            document.getElementById('orderTotal').value = '0.00 ৳';
+        }
+
+        // মেমোর বিস্তারিত ডাইনামিক প্রিভিউ
+        function viewMemoDetails(memo) {
+            let logoImageTag = shopSettings.logo ? `<img src="${shopSettings.logo}" class="invoice-logo-preview">` : `<div style="font-size:35px; margin-bottom:5px;">🔌</div>`;
+
+            const invoiceHtml = `
+                <div id="invoicePDFContainer">
+                    <div class="invoice-box">
+                        <div style="text-align:center;">
+                            ${logoImageTag}
+                            <h3 style="margin-bottom:2px; font-size:22px; font-weight:700;">${shopSettings.name}</h3>
+                            <small style="font-weight:600; font-size:12px;">প্রোপ্রাইটর: ${shopSettings.proprietor}</small>
+                            <div style="font-size:10px; margin-top: 2px; color: #555 !important;">মোবাইল: ${shopSettings.mobile} | ${shopSettings.address}</div>
+                        </div>
+                        <hr style="margin:12px 0; border:1px dashed #777;">
+                        
+                        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:12px; line-height: 1.5;">
+                            <div>
+                                <strong>মেমো নং:</strong> #${memo.memoNumber}<br>
+                                <strong>তারিখ:</strong> ${new Date(memo.timestamp).toLocaleDateString('bn-BD')}
+                            </div>
+                            <div style="text-align: right;">
+                                <strong>গ্রাহক:</strong> ${memo.customer}<br>
+                                <strong>ধরণ:</strong> ক্যাশ সেলস
+                            </div>
+                        </div>
+
+                        <table style="width:100%; font-size:13px; border-collapse:collapse; text-align:left; margin-bottom:15px;">
+                            <thead>
+                                <tr style="border-bottom:2px solid #000; background:#f1f5f9;">
+                                    <th style="padding:6px; font-weight:700;">আইটেম</th>
+                                    <th style="padding:6px; text-align:center; font-weight:700;">পরিমাণ</th>
+                                    <th style="padding:6px; text-align:right; font-weight:700;">মূল্য</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom:1px solid #e2e8f0;">
+                                    <td style="padding:10px 6px;">${memo.itemName}</td>
+                                    <td style="padding:10px 6px; text-align:center;">${memo.qty} (টি)</td>
+                                    <td style="padding:10px 6px; text-align:right; font-weight:600;">${memo.total}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top:10px;">
+                            <span style="font-size: 11px; color: #555 !important; font-style: italic;">* বিক্রিত মাল ফেরত নেওয়া হয় না।</span>
+                            <h3 style="text-align:right; color: #ff7a00 !important; font-size:20px; font-weight:700;">সর্বমোট বিল: ${memo.total}</h3>
+                        </div>
+
+                        <hr style="margin:15px 0; border:1px dashed #777;">
+                        <p style="font-size:11px; text-align:center; font-weight:600;">আমাদের সাথে থাকার জন্য ধন্যবাদ! আবার আসবেন।</p>
+                    </div>
+                </div>
+
+                <div class="invoice-actions">
+                    <button class="btn-action-invoice btn-pdf" onclick="downloadInvoicePDF('${memo.memoNumber}')">
+                        📥 PDF ডাউনলোড
+                    </button>
+                    <button class="btn-action-invoice btn-print" onclick="printInvoice()">
+                        🖨️ প্রিন্ট করুন
+                    </button>
+                </div>
+            `;
+            document.getElementById('invoiceOutput').innerHTML = invoiceHtml;
+        }
+
+        // মেমো ইতিহাস প্রদর্শন রেন্ডার
+        function renderMemoHistory() {
+            const listContainer = document.getElementById('memoHistoryList');
+            if (memos.length === 0) {
+                listContainer.innerHTML = `<div style="text-align:center; color: var(--text-muted); font-size: 13px; padding: 15px;">চলতি মেমরিতে কোনো ক্যাশ মেমো সংরক্ষিত নেই।</div>`;
+                return;
+            }
+            listContainer.innerHTML = '';
+            memos.forEach((m) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div>
+                        <strong>#${m.memoNumber}</strong> - <span style="font-size:12px; color:var(--text-muted);">${m.customer}</span>
+                    </div>
+                    <div style="color: var(--accent-orange); font-weight:700;">
+                        ${m.total}
+                    </div>
+                `;
+                item.onclick = () => {
+                    viewMemoDetails(m);
+                    showToast(`মেমো #${m.memoNumber} লোড করা হয়েছে!`);
+                };
+                listContainer.appendChild(item);
+            });
+        }
+
+        // PDF ডাউনলোড হ্যান্ডলার
+        function downloadInvoicePDF(memoNum) {
+            const element = document.getElementById('invoicePDFContainer');
+            if(!element) {
+                showToast("কোনো ইনভয়েস প্রিভিউ লোড করা হয়নি!");
+                return;
+            }
+            
+            showToast("PDF তৈরি হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...");
+
+            const opt = {
+                margin:       10,
+                filename:     `Siam_Electronics_Memo_${memoNum}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().from(element).set(opt).save()
+                .then(() => {
+                    showToast("মেমো PDF ডাউনলোড সফল হয়েছে!");
+                })
+                .catch(err => {
+                    console.error("PDF Error: ", err);
+                    showToast("PDF ডাউনলোড করা যায়নি।");
+                });
+        }
+
+        // মেমো ডাইরেক্ট প্রিন্ট
+        function printInvoice() {
+            const printContent = document.getElementById('invoicePDFContainer').innerHTML;
+            const originalContent = document.body.innerHTML;
+            document.body.innerHTML = printContent;
+            window.print();
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>
+
+```
